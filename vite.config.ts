@@ -9,14 +9,21 @@ import mkcert from "vite-plugin-mkcert";
 import { configDefaults } from "vitest/config";
 import { vocs } from "vocs/vite";
 
-const commitSha = child_process
-  .execSync("git rev-parse --short HEAD")
-  .toString()
-  .trim();
-const commitTimestamp = child_process
-  .execSync("git log -1 --format=%cI")
-  .toString()
-  .trim();
+function safeGit(command: string, fallback: string): string {
+  try {
+    return child_process.execSync(command).toString().trim();
+  } catch {
+    return fallback;
+  }
+}
+
+const commitSha =
+  process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ??
+  safeGit("git rev-parse --short HEAD", "unknown");
+const commitTimestamp = safeGit(
+  "git log -1 --format=%cI",
+  new Date().toISOString(),
+);
 
 // Preload only the fonts needed above the fold to avoid competing for
 // bandwidth with other critical resources. Geist-Regular covers body text
